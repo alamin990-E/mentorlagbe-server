@@ -1,11 +1,10 @@
 import express from "express";
-import { MongoClient } from "mongodb";
+import { MongoClient, ObjectId } from "mongodb";
 import cors from "cors";
 import "dotenv/config";
 
 const app = express();
 const PORT = 8000;
-
 
 // Middlewares
 app.use(cors());
@@ -32,6 +31,98 @@ const db = mongoClient.db("mentorlagbe");
 // Test API
 app.get("/", (req, res) => {
   res.send({ message: "MentorLagbe Server is running!" });
+});
+
+// Update User API
+app.patch("/users/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, phone, bio, image } = req.body;
+
+    // Validate ObjectId
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({
+        success: false,
+        message: "Invalid user ID!",
+      });
+    }
+
+    // Allowed fields
+    const updateData = {};
+
+    if (name !== undefined) updateData.name = name;
+    if (phone !== undefined) updateData.phone = phone;
+    if (bio !== undefined) updateData.bio = bio;
+    if (image !== undefined) updateData.image = image;
+
+    if (Object.keys(updateData).length === 0) {
+      return res.status(400).send({
+        success: false,
+        message: "No fields provided to update!",
+      });
+    }
+
+    // Update user
+    const result = await db.collection("user").updateOne(
+      { _id: new ObjectId(id) },
+      {
+        $set: {
+          ...updateData,
+          updatedAt: new Date(),
+        },
+      }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).send({
+        success: false,
+        message: "User not found!",
+      });
+    }
+
+    res.send({
+      success: true,
+      message: "User updated successfully!",
+      modifiedCount: result.modifiedCount,
+    });
+  } catch (error) {
+    console.error("User update error:", error);
+
+    res.status(500).send({
+      success: false,
+      message: "Failed to update user!",
+    });
+  }
+});
+
+// Get User Profile API
+app.get("/users/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const user = await db.collection("user").findOne({
+      _id: new ObjectId(id),
+    });
+
+    if (!user) {
+      return res.status(404).send({
+        success: false,
+        message: "User not found!",
+      });
+    }
+
+    res.send({
+      success: true,
+      user,
+    });
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).send({
+      success: false,
+      message: "Failed to fetch user profile!",
+    });
+  }
 });
 
 // Start server
