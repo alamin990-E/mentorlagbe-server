@@ -143,6 +143,150 @@ app.post("/tuitions", async (req, res) => {
   }
 });
 
+// Get All Tuitions for Admin
+app.get("/admin/tuitions", async (req, res) => {
+  try {
+    const tuitions = await db
+      .collection("tuitions")
+      .find()
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    res.send({
+      success: true,
+      tuitions,
+    });
+  } catch (error) {
+    console.error("Get tuitions error:", error);
+
+    res.status(500).send({
+      success: false,
+      message: "Failed to fetch tuitions!",
+    });
+  }
+});
+
+// Approve Tuition API
+app.patch("/admin/tuitions/:id/approve", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Validate ObjectId
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({
+        success: false,
+        message: "Invalid tuition ID!",
+      });
+    }
+
+    // Update approval status
+    const result = await db.collection("tuitions").updateOne(
+      {
+        _id: new ObjectId(id),
+        approvalStatus: "pending",
+      },
+      {
+        $set: {
+          approvalStatus: "approved",
+          updatedAt: new Date(),
+        },
+      }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).send({
+        success: false,
+        message: "Pending tuition not found!",
+      });
+    }
+
+    res.send({
+      success: true,
+      message: "Tuition approved successfully!",
+    });
+  } catch (error) {
+    console.error("Approve tuition error:", error);
+
+    res.status(500).send({
+      success: false,
+      message: "Failed to approve tuition!",
+    });
+  }
+});
+
+// Reject Tuition API
+app.patch("/admin/tuitions/:id/reject", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Validate ObjectId
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({
+        success: false,
+        message: "Invalid tuition ID!",
+      });
+    }
+
+    // Update rejection status
+    const result = await db.collection("tuitions").updateOne(
+      {
+        _id: new ObjectId(id),
+        approvalStatus: "pending",
+      },
+      {
+        $set: {
+          approvalStatus: "rejected",
+          updatedAt: new Date(),
+        },
+      }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).send({
+        success: false,
+        message: "Pending tuition not found!",
+      });
+    }
+
+    res.send({
+      success: true,
+      message: "Tuition rejected successfully!",
+    });
+  } catch (error) {
+    console.error("Reject tuition error:", error);
+
+    res.status(500).send({
+      success: false,
+      message: "Failed to reject tuition!",
+    });
+  }
+});
+
+// Get Public Tuitions API
+app.get("/tuitions", async (req, res) => {
+  try {
+    const tuitions = await db
+      .collection("tuitions")
+      .find({
+        approvalStatus: "approved",
+        isActive: true,
+      })
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    res.send({
+      success: true,
+      tuitions,
+    });
+  } catch (error) {
+    console.error("Get public tuitions error:", error);
+
+    res.status(500).send({
+      success: false,
+      message: "Failed to fetch public tuitions!",
+    });
+  }
+});
 
 // Start server
 app.listen(PORT, () => {
