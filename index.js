@@ -262,8 +262,57 @@ app.patch("/admin/tuitions/:id/reject", async (req, res) => {
   }
 });
 
-// Get Public Tuitions API
+// Get Public Tuitions API with Server-Side Pagination
 app.get("/tuitions", async (req, res) => {
+  try {
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.max(1, Number(req.query.limit) || 6);
+
+    const skip = (page - 1) * limit;
+
+    const filter = {
+      approvalStatus: "approved",
+      isActive: true,
+    };
+
+    const totalTuitions = await db
+      .collection("tuitions")
+      .countDocuments(filter);
+
+    const tuitions = await db
+      .collection("tuitions")
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .toArray();
+
+    const totalPages = Math.ceil(totalTuitions / limit);
+
+    res.send({
+      success: true,
+      tuitions,
+      pagination: {
+        currentPage: page,
+        limit,
+        totalTuitions,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    });
+  } catch (error) {
+    console.error("Get public tuitions error:", error);
+
+    res.status(500).send({
+      success: false,
+      message: "Failed to fetch public tuitions!",
+    });
+  }
+});
+
+// Get Latest 6 Tuitions for Home Page
+app.get("/latest-tuitions", async (req, res) => {
   try {
     const tuitions = await db
       .collection("tuitions")
@@ -272,6 +321,7 @@ app.get("/tuitions", async (req, res) => {
         isActive: true,
       })
       .sort({ createdAt: -1 })
+      .limit(6)
       .toArray();
 
     res.send({
@@ -279,11 +329,11 @@ app.get("/tuitions", async (req, res) => {
       tuitions,
     });
   } catch (error) {
-    console.error("Get public tuitions error:", error);
+    console.error("Get latest tuitions error:", error);
 
     res.status(500).send({
       success: false,
-      message: "Failed to fetch public tuitions!",
+      message: "Failed to fetch latest tuitions!",
     });
   }
 });
