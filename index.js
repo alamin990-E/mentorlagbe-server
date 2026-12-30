@@ -262,6 +262,41 @@ app.patch("/admin/tuitions/:id/reject", async (req, res) => {
   }
 });
 
+
+// Get My Tuitions API
+app.get("/my-tuitions", async (req, res) => {
+  try {
+    const { email } = req.query;
+
+    if (!email) {
+      return res.status(400).send({
+        success: false,
+        message: "Tutor email is required!",
+      });
+    }
+
+    const tuitions = await db
+      .collection("tuitions")
+      .find({
+        tutorEmail: email,
+      })
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    res.send({
+      success: true,
+      tuitions,
+    });
+  } catch (error) {
+    console.error("Get my tuitions error:", error);
+
+    res.status(500).send({
+      success: false,
+      message: "Failed to fetch my tuitions!",
+    });
+  }
+});
+
 // Get Public Tuitions API with Server-Side Pagination
 app.get("/tuitions", async (req, res) => {
   try {
