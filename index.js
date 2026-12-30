@@ -125,6 +125,25 @@ app.get("/users/:id", async (req, res) => {
   }
 });
 
+// Add a new tuition api
+app.post("/tuitions", async (req, res) => {
+  try {
+    const tuition = {
+      ...req.body,
+      approvalStatus: "pending",
+      isActive: true,
+      createdAt: new Date(),
+    };
+
+    const result = await db.collection("tuitions").insertOne(tuition);
+
+    res.status(201).send({ success: true, result });
+  } catch (error) {
+    res.status(500).send({ message: "Failed to add tuition" });
+  }
+});
+
+
 // Start server
 app.listen(PORT, () => {
   console.log(`Server is running at ${PORT}`);
